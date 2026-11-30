@@ -24,6 +24,8 @@ public class AttributeValueImportListeners {
 
     public static final String IMPORTED = "imported";
 
+    public static final String CREATE_ATTRIBUTE_VALUES = "createAttributeValues";
+
     @Autowired
     private AttributeImportService attributeImportService;
 
@@ -45,7 +47,8 @@ public class AttributeValueImportListeners {
             return;
         }
         try {
-            boolean imported = attributeImportService.importProductAttributeValues(positionsFilePath, view);
+            boolean imported = attributeImportService.importProductAttributeValues(positionsFilePath,
+                    isCreateAttributeValuesChecked(view), view);
             importedCheckBoxComponent.setChecked(imported);
         } catch (IOException e) {
             view.addMessage("basic.attributeValuesImport.error", ComponentState.MessageType.FAILURE);
@@ -72,12 +75,20 @@ public class AttributeValueImportListeners {
             return;
         }
         try {
-            boolean imported = attributeImportService.importResourceAttributeValues(positionsFilePath, view);
+            boolean imported = attributeImportService.importResourceAttributeValues(positionsFilePath,
+                    isCreateAttributeValuesChecked(view), view);
             importedCheckBoxComponent.setChecked(imported);
         } catch (IOException e) {
             view.addMessage("basic.attributeValuesImport.error", ComponentState.MessageType.FAILURE);
         }
 
+    }
+
+    private boolean isCreateAttributeValuesChecked(final ViewDefinitionState view) {
+        CheckBoxComponent createAttributeValuesCheckBox = (CheckBoxComponent) view
+                .getComponentByReference(CREATE_ATTRIBUTE_VALUES);
+
+        return createAttributeValuesCheckBox.isChecked();
     }
 
     private boolean canImportPositions(ViewDefinitionState view, String positionsFilePath) {

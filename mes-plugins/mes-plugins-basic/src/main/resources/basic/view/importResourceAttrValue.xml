@@ -63,12 +63,16 @@
         <windowTab name="mainTab">
             <component type="form" name="import" reference="form">
                 <component type="gridLayout" name="gridLayout" columns="1"
-                           rows="1" hasBorders="false">
+                           rows="2" hasBorders="false">
                     <layoutElement column="1" row="1">
                         <component type="checkbox" name="imported" defaultVisible="false"
                                    reference="imported" defaultEnabled="false"/>
                         <component type="file" name="positionsFile" reference="positionsFile"
                             field="positionsFile"/>
+                    </layoutElement>
+                    <layoutElement column="1" row="2">
+                        <component type="checkbox" name="createAttributeValues" reference="createAttributeValues"
+                                   hasDescription="true"/>
                     </layoutElement>
                 </component>
                 <option type="header" value="true"/>

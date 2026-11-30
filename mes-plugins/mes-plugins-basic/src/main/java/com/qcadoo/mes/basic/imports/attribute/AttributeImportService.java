@@ -8,6 +8,7 @@ import com.qcadoo.model.api.DataDefinitionService;
 import com.qcadoo.model.api.Entity;
 import com.qcadoo.model.api.file.FileService;
 import com.qcadoo.model.api.search.SearchRestrictions;
+import com.qcadoo.model.api.validators.ErrorMessage;
 import com.qcadoo.view.api.ComponentState;
 import com.qcadoo.view.api.ViewDefinitionState;
 import org.apache.commons.lang3.StringUtils;
@@ -44,7 +45,8 @@ public class AttributeImportService {
     @Autowired
     private TranslationService translationService;
 
-    public boolean importProductAttributeValues(final String path, final ViewDefinitionState view) throws IOException {
+    public boolean importProductAttributeValues(final String path, final boolean createAttributeValues,
+            final ViewDefinitionState view) throws IOException {
         AttributeImportContainer container = new AttributeImportContainer();
         InputStream stream = fileService.getInputStream(path);
 
@@ -62,7 +64,7 @@ public class AttributeImportService {
                 view.addMessage("basic.attributeValuesImport.importFileEmpty", ComponentState.MessageType.INFO);
                 return container.getErrors().isEmpty();
             }
-            storeProductAttributes(container, attributes);
+            storeProductAttributes(container, attributes, createAttributeValues);
             view.addMessage("basic.attributeValuesImport.success", ComponentState.MessageType.SUCCESS);
             return container.getErrors().isEmpty();
         } catch (Exception exc) {
@@ -73,7 +75,8 @@ public class AttributeImportService {
         }
     }
 
-    public boolean importResourceAttributeValues(final String path, final ViewDefinitionState view) throws IOException {
+    public boolean importResourceAttributeValues(final String path, final boolean createAttributeValues,
+            final ViewDefinitionState view) throws IOException {
         AttributeImportContainer container = new AttributeImportContainer();
         InputStream stream = fileService.getInputStream(path);
 
@@ -91,7 +94,7 @@ public class AttributeImportService {
                 view.addMessage("basic.attributeValuesImport.importFileEmpty", ComponentState.MessageType.INFO);
                 return container.getErrors().isEmpty();
             }
-            storeResourceAttributes(container, attributes);
+            storeResourceAttributes(container, attributes, createAttributeValues);
             view.addMessage("basic.attributeValuesImport.success", ComponentState.MessageType.SUCCESS);
             return container.getErrors().isEmpty();
         } catch (Exception exc) {
@@ -103,7 +106,8 @@ public class AttributeImportService {
     }
 
     @Transactional
-    private void storeProductAttributes(AttributeImportContainer container, List<AttributePosition> attributes) {
+    private void storeProductAttributes(AttributeImportContainer container, List<AttributePosition> attributes,
+            boolean createAttributeValues) {
         Map<String, Entity> attributeEntitiesByNumber = getAttributeEntityByNumberForProduct(attributes);
         for (Map.Entry<String, Map<String, List<String>>> entry : container.getAtribiutesValuesByType().entrySet()) {
             Entity product = dataDefinitionService.get(BasicConstants.PLUGIN_IDENTIFIER, BasicConstants.MODEL_PRODUCT).find()
@@ -131,13 +135,8 @@ public class AttributeImportService {
                     }
 
                     if (AttributeDataType.CALCULATED.getStringValue().equals(attribute.getStringField(AttributeFields.DATA_TYPE))) {
-                        Entity attributeValue = getAttributeValue(value, attribute);
-                        if (Objects.isNull(attributeValue)) {
-                            container.getErrors().add(
-                                    translationService.translate("basic.attributeImport.attributeValueNotExists",
-                                            LocaleContextHolder.getLocale(), valEntry.getKey(), value));
-                            throw new IllegalStateException("No attribute value defined");
-                        }
+                        Entity attributeValue = getOrCreateAttributeValue(container, valEntry.getKey(), value, attribute,
+                                createAttributeValues);
                         Entity productAttributeVal = dataDefinitionService.get(BasicConstants.PLUGIN_IDENTIFIER,
                                 "productAttributeValue").create();
                         productAttributeVal.setField(ProductAttributeValueFields.VALUE, value);
@@ -167,7 +166,8 @@ public class AttributeImportService {
     }
 
     @Transactional
-    private void storeResourceAttributes(AttributeImportContainer container, List<AttributePosition> attributes) {
+    private void storeResourceAttributes(AttributeImportContainer container, List<AttributePosition> attributes,
+            boolean createAttributeValues) {
         Map<String, Entity> attributeEntitiesByNumber = getAttributeEntityByNumberForResource(attributes);
         for (Map.Entry<String, Map<String, List<String>>> entry : container.getAtribiutesValuesByType().entrySet()) {
             Entity resource = dataDefinitionService.get("materialFlowResources", "resource").find()
@@ -193,13 +193,8 @@ public class AttributeImportService {
                         value = valueAttr.replace(".", ",");
                     }
                     if (AttributeDataType.CALCULATED.getStringValue().equals(attribute.getStringField(AttributeFields.DATA_TYPE))) {
-                        Entity attributeValue = getAttributeValue(value, attribute);
-                        if (Objects.isNull(attributeValue)) {
-                            container.getErrors().add(
-                                    translationService.translate("basic.attributeImport.attributeValueNotExists",
-                                            LocaleContextHolder.getLocale(), valEntry.getKey(), value));
-                            throw new IllegalStateException("No attribute value defined");
-                        }
+                        Entity attributeValue = getOrCreateAttributeValue(container, valEntry.getKey(), value, attribute,
+                                createAttributeValues);
 
                         Entity resourceAttributeValue = dataDefinitionService.get("materialFlowResources",
                                 "resourceAttributeValue").create();
@@ -229,6 +224,56 @@ public class AttributeImportService {
             }
 
         }
+    }
+
+    private Entity getOrCreateAttributeValue(AttributeImportContainer container, String key, String value, Entity attribute,
+            boolean createAttributeValues) {
+        Entity attributeValue = getAttributeValue(value, attribute);
+
+        if (Objects.nonNull(attributeValue)) {
+            return attributeValue;
+        }
+
+        if (!createAttributeValues) {
+            container.getErrors().add(
+                    translationService.translate("basic.attributeImport.attributeValueNotExists",
+                            LocaleContextHolder.getLocale(), key, value));
+            throw new IllegalStateException("No attribute value defined");
+        }
+
+        attributeValue = dataDefinitionService.get(BasicConstants.PLUGIN_IDENTIFIER, BasicConstants.MODEL_ATTRIBUTE_VALUE)
+                .create();
+        attributeValue.setField(AttributeValueFields.ATTRIBUTE, attribute);
+        attributeValue.setField(AttributeValueFields.VALUE, value);
+        attributeValue = attributeValue.getDataDefinition().save(attributeValue);
+
+        if (!attributeValue.isValid()) {
+            addErrorsForCreatedAttributeValue(container, key, value, attribute, attributeValue);
+        }
+
+        return attributeValue;
+    }
+
+    private void addErrorsForCreatedAttributeValue(AttributeImportContainer container, String key, String value,
+            Entity attribute, Entity attributeValue) {
+        ErrorMessage valueError = attributeValue.getError(AttributeValueFields.VALUE);
+        String errorMessage = Objects.nonNull(valueError) ? valueError.getMessage() : null;
+
+        if ("qcadooView.validate.field.error.invalidNumericFormat".equals(errorMessage)) {
+            container.getErrors().add(
+                    translationService.translate("basic.attributeImport.invalidNumericFormat", LocaleContextHolder.getLocale(),
+                            key, value));
+        } else if ("qcadooView.validate.field.error.invalidScale.max".equals(errorMessage)) {
+            container.getErrors().add(
+                    translationService.translate("basic.attributeImport.invalidScale", LocaleContextHolder.getLocale(),
+                            String.valueOf(attribute.getIntegerField(AttributeFields.PRECISION)), key, value));
+        } else {
+            container.getErrors().add(
+                    translationService.translate("basic.attributeImport.attributeValueCreateErrors",
+                            LocaleContextHolder.getLocale(), key, value));
+        }
+
+        throw new IllegalStateException("Attribute value not created");
     }
 
     private void addErrorsForCalculated(AttributeImportContainer container, String key, String value,
