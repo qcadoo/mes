@@ -11,7 +11,9 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 class ProductionBalanceRepository {
@@ -925,7 +927,7 @@ class ProductionBalanceRepository {
         for (int i = 0; i < productionCosts.size(); i++) {
             ProductionCost productionCost = productionCosts.get(i);
 
-            query.append("(").append(productionCost.getOrderId()).append(", ").append(productionCost.getRealCostsSum()).append(") ");
+            query.append("(").append(productionCost.getOrderId()).append(", ").append(getRealProductionCost(productionCost)).append(") ");
 
             if (i != productionCosts.size() - 1) {
                 query.append(", ");
@@ -938,7 +940,7 @@ class ProductionBalanceRepository {
         for (int i = 0; i < productionCosts.size(); i++) {
             ProductionCost productionCost = productionCosts.get(i);
 
-            query.append("(").append(productionCost.getOrderId()).append(", ").append(productionCost.getPlannedCostsSum()).append(") ");
+            query.append("(").append(productionCost.getOrderId()).append(", ").append(getPlannedProductionCost(productionCost)).append(") ");
 
             if (i != productionCosts.size() - 1) {
                 query.append(", ");
@@ -954,6 +956,22 @@ class ProductionBalanceRepository {
                 "grouped_additional_cost AS (SELECT order_id, SUM(actualCost) AS cost FROM costcalculation_orderadditionaldirectcost GROUP BY order_id), ");
         query.append(
                 "grouped_external_services_cost AS (SELECT order_id, SUM(totalCost) AS cost FROM techsubcontracting_orderexternalservicecost GROUP BY order_id) ");
+    }
+
+    private BigDecimal getRealProductionCost(final ProductionCost productionCost) {
+        if (productionCost.isPieceworkProduction()) {
+            return Optional.ofNullable(productionCost.getRealPieceworkCosts()).orElse(BigDecimal.ZERO);
+        }
+
+        return productionCost.getRealCostsSum();
+    }
+
+    private BigDecimal getPlannedProductionCost(final ProductionCost productionCost) {
+        if (productionCost.isPieceworkProduction()) {
+            return Optional.ofNullable(productionCost.getPlannedPieceworkCosts()).orElse(BigDecimal.ZERO);
+        }
+
+        return productionCost.getPlannedCostsSum();
     }
 
     private void appendOrdersBalanceSelectionClause(final Entity entity, final StringBuilder query) {
