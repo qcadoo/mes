@@ -168,4 +168,6 @@ public final class OrderFields {
     public static final String VENDOR_INFO = "vendorInfo";
 
     public static final String WMS = "wms";
+
+    public static final String STATE_IN_WMS = "stateInWMS";
 }

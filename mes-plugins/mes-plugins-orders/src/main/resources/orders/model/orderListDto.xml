@@ -63,6 +63,8 @@
         <integer name="productionLineId"/>
         <string name="orderCode"/>
         <boolean name="dateChange"/>
+        <boolean name="wms"/>
+        <enum name="stateInWMS" values="01waiting,02inProgress,03delayed,04partiallyRealized,05realized"/>
     </fields>
 
     <hooks/>
