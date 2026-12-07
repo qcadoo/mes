@@ -24,6 +24,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.util.StringUtils;
 
+import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -39,6 +40,13 @@ public class DocumentPositionService {
     private static final String DOCUMENT_ID = "documentId";
 
     private static final String ID = "id";
+
+    private static final String L_ATTRS_PREFIX = "attrs.";
+
+    private static final String L_DEFAULT_SORT_COLUMN = "number";
+
+    private static final Set<String> SORTABLE_FIELDS = Arrays.stream(DocumentPositionDTO.class.getDeclaredFields())
+            .map(Field::getName).map(String::toLowerCase).collect(Collectors.toSet());
 
     @Autowired
     private NamedParameterJdbcTemplate jdbcTemplate;
@@ -80,15 +88,20 @@ public class DocumentPositionService {
 
         StringBuilder attrQueryPart = new StringBuilder();
 
-        if (!attrCloumns.isEmpty()) {
-            attrCloumns.forEach(ac -> {
-                attrQueryPart.append(" , ");
-                attrQueryPart.append("(SELECT string_agg(positionattributevalue.value, ', ') ");
-                attrQueryPart.append("FROM materialflowresources_positionattributevalue positionattributevalue ");
-                attrQueryPart.append("LEFT JOIN basic_attribute att ON att.id = positionattributevalue.attribute_id ");
-                attrQueryPart.append("WHERE positionattributevalue.position_id = p.id AND att.number ='" + ac
-                        + "' group by att.number) as \"" + ac + "\" ");
-            });
+        Map<String, Object> parameters = Maps.newHashMap();
+
+        for (int i = 0; i < attrCloumns.size(); i++) {
+            String ac = attrCloumns.get(i);
+            String attrNumberParam = "attrNumber" + i;
+
+            attrQueryPart.append(" , ");
+            attrQueryPart.append("(SELECT string_agg(positionattributevalue.value, ', ') ");
+            attrQueryPart.append("FROM materialflowresources_positionattributevalue positionattributevalue ");
+            attrQueryPart.append("LEFT JOIN basic_attribute att ON att.id = positionattributevalue.attribute_id ");
+            attrQueryPart.append("WHERE positionattributevalue.position_id = p.id AND att.number = :" + attrNumberParam
+                    + " group by att.number) as " + quoteIdentifier(ac) + " ");
+
+            parameters.put(attrNumberParam, ac);
         }
 
         String query = "SELECT %s FROM ( SELECT p.*, p.document_id AS document, product.number AS product, product.name AS productName, product.unit, typeofloadunit.name AS typeOfLoadUnit, "
@@ -106,38 +119,37 @@ public class DocumentPositionService {
                 + " LEFT JOIN (SELECT palletnumber_id, count(id) as resourcesCount FROM materialflowresources_resource GROUP BY palletnumber_id) r1 ON r1.palletnumber_id = resource.palletnumber_id \n"
                 + "	LEFT JOIN materialflowresources_storagelocation location ON (p.storagelocation_id = location.id) WHERE p.document_id = :documentId %s) q ";
 
-        Map<String, Object> parameters = Maps.newHashMap();
-
         parameters.put(DOCUMENT_ID, documentId);
 
-        query += lookupUtils.addQueryWhereForObject(position);
+        String positionWhere = lookupUtils.addQueryWhereForObject(position);
+
+        query += positionWhere;
 
         parameters.putAll(lookupUtils.getParametersForObject(position));
 
-        if (!attributeFilters.isEmpty()) {
-            StringBuilder attributeFiltersBuilder = new StringBuilder();
+        List<String> attributeConditions = Lists.newArrayList();
 
-            attributeFiltersBuilder.append("WHERE ");
+        int filterIndex = 0;
 
-            for (Map.Entry<String, String> filterElement : attributeFilters.entrySet()) {
-                attributeFiltersBuilder.append("q.\"" + filterElement.getKey() + "\" ");
-                attributeFiltersBuilder.append("ilike :" + filterElement.getKey().replaceAll("[^a-zA-Z0-9]+", "") + " ");
-
-                parameters.put(filterElement.getKey().replaceAll("[^a-zA-Z0-9]+", ""), "%" + filterElement.getValue() + "%");
+        for (Map.Entry<String, String> filterElement : attributeFilters.entrySet()) {
+            if (!attrCloumns.contains(filterElement.getKey())) {
+                continue;
             }
 
-            query = query + attributeFiltersBuilder.toString();
+            String filterParam = "attrFilter" + filterIndex++;
+
+            attributeConditions.add("q." + quoteIdentifier(filterElement.getKey()) + " ilike :" + filterParam);
+
+            parameters.put(filterParam, "%" + filterElement.getValue() + "%");
+        }
+
+        if (!attributeConditions.isEmpty()) {
+            query += (positionWhere.isEmpty() ? " WHERE " : " AND ") + String.join(" AND ", attributeConditions) + " ";
         }
 
         String queryCount = String.format(query, "COUNT(*)", "");
 
-        String orderBy;
-
-        if (sidx.startsWith("attrs.")) {
-            orderBy = "\"" + sidx.replace("attrs.", "") + "\"";
-        } else {
-            orderBy = sidx;
-        }
+        String orderBy = resolveOrderBy(sidx, attrCloumns);
 
         String queryRecords = String.format(query, "*", "ORDER BY " + orderBy + " " + sord)
                 + String.format(" LIMIT %d OFFSET %d", perPage, perPage * (page - 1));
@@ -187,6 +199,24 @@ public class DocumentPositionService {
 
         return new GridResponse<>(page, Double.valueOf(Math.ceil((1.0 * countRecords) / perPage)).intValue(), countRecords,
                 records);
+    }
+
+    private String resolveOrderBy(final String sidx, final List<String> attrColumns) {
+        if (sidx.startsWith(L_ATTRS_PREFIX)) {
+            String attrColumn = sidx.substring(L_ATTRS_PREFIX.length());
+
+            if (attrColumns.contains(attrColumn)) {
+                return quoteIdentifier(attrColumn);
+            }
+        } else if (SORTABLE_FIELDS.contains(sidx.toLowerCase())) {
+            return sidx.toLowerCase();
+        }
+
+        return L_DEFAULT_SORT_COLUMN;
+    }
+
+    private static String quoteIdentifier(final String identifier) {
+        return "\"" + identifier.replace("\"", "\"\"") + "\"";
     }
 
     private void delete(final Long id) {
