@@ -322,6 +322,10 @@
             <model:string name="masterOrderNumber"/>
         </model:model-field>
 
+        <model:model-field plugin="materialFlowResources" model="resourceDto">
+            <model:string name="masterOrderNumber"/>
+        </model:model-field>
+
         <model:model-hook model="product" plugin="basic">
             <model:validatesWith class="com.qcadoo.mes.masterOrders.hooks.ProductHooksMO"
                                  method="validatesWith"/>
@@ -492,6 +496,12 @@
                                view="documentPositionsList" component="grid">
             <view:column name="masterOrderNumber" fields="masterOrderNumber" orderable="true"
                          searchable="true" width="45"/>
+        </view:view-grid-column>
+
+        <view:view-grid-column plugin="materialFlowResources"
+                               view="resourcesList" component="grid">
+            <view:column name="masterOrderNumber" fields="masterOrderNumber" orderable="true"
+                         searchable="true" width="100"/>
         </view:view-grid-column>
 
         <view:view-hook plugin="orders" view="orderDetails"

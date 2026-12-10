@@ -246,6 +246,10 @@
             <model:string name="orderNumber"/>
         </model:model-field>
 
+        <model:model-field plugin="materialFlowResources" model="resourceDto">
+            <model:string name="orderNumber"/>
+        </model:model-field>
+
         <model:model-field plugin="orders" model="order">
             <model:hasMany name="documents" model="document" plugin="materialFlowResources" joinField="order"/>
         </model:model-field>
@@ -652,6 +656,12 @@
                                view="documentPositionsList" component="grid">
             <view:column name="orderNumber" fields="orderNumber" orderable="true"
                          searchable="true" width="45"/>
+        </view:view-grid-column>
+
+        <view:view-grid-column plugin="materialFlowResources"
+                               view="resourcesList" component="grid">
+            <view:column name="orderNumber" fields="orderNumber" orderable="true"
+                         searchable="true" width="100"/>
         </view:view-grid-column>
 
         <view:view-grid-column view="ordersList" component="grid" plugin="orders">
