@@ -37,6 +37,7 @@ import com.qcadoo.mes.materialFlow.constants.UserFieldsMF;
 import com.qcadoo.mes.materialFlow.constants.UserLocationFields;
 import com.qcadoo.mes.materialFlowResources.constants.DocumentFields;
 import com.qcadoo.mes.materialFlowResources.constants.DocumentState;
+import com.qcadoo.mes.materialFlowResources.constants.DocumentType;
 import com.qcadoo.model.api.DataDefinition;
 import com.qcadoo.model.api.DataDefinitionService;
 import com.qcadoo.model.api.EntityList;
@@ -64,8 +65,10 @@ public class DocumentsCriteriaModifier {
             return;
         }
 
-        scb.add(SearchRestrictions.not(SearchRestrictions.and(SearchRestrictions.isNotNull(L_ORDER_NUMBER),
-                SearchRestrictions.eq(DocumentFields.STATE, DocumentState.DRAFT.getStringValue()))));
+        scb.add(SearchRestrictions.or(SearchRestrictions.isNull(L_ORDER_NUMBER),
+                SearchRestrictions.ne(DocumentFields.STATE, DocumentState.DRAFT.getStringValue()),
+                SearchRestrictions.and(SearchRestrictions.eq(DocumentFields.TYPE, DocumentType.INTERNAL_INBOUND.getStringValue()),
+                        SearchRestrictions.eq(DocumentFields.WMS, true))));
     }
 
     private void restrictToUserLocations(SearchCriteriaBuilder scb) {
