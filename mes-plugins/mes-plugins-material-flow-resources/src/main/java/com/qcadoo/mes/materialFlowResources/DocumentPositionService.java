@@ -561,6 +561,12 @@ public class DocumentPositionService {
             return null;
         }
 
+        StorageLocationDTO internalInboundStorageLocation = getInternalInboundStorageLocation(document);
+
+        if (Objects.nonNull(internalInboundStorageLocation)) {
+            return internalInboundStorageLocation;
+        }
+
         String query = "SELECT sl.id AS id, sl.number AS number, p.name AS product, l.name AS location "
                 + "FROM materialflowresources_storagelocation sl "
                 + "JOIN materialflow_location l ON l.id = sl.location_id "
@@ -583,6 +589,27 @@ public class DocumentPositionService {
         } else {
             return null;
         }
+    }
+
+    /**
+     * Default storage location for internal receipts set in the warehouse (location to) of an internal inbound document.
+     */
+    private StorageLocationDTO getInternalInboundStorageLocation(final String document) {
+        String query = "SELECT sl.id AS id, sl.number AS number, l.name AS location "
+                + "FROM materialflowresources_document d "
+                + "JOIN materialflow_location l ON l.id = d.locationto_id "
+                + "JOIN materialflowresources_storagelocation sl ON sl.id = l.internalinboundstoragelocation_id "
+                + "WHERE d.id = :document AND d.type = :type AND sl.active = true LIMIT 1;";
+
+        Map<String, Object> filter = Maps.newHashMap();
+
+        filter.put("document", Integer.parseInt(document));
+        filter.put("type", DocumentType.INTERNAL_INBOUND.getStringValue());
+
+        List<StorageLocationDTO> locations = jdbcTemplate.query(query, filter,
+                new BeanPropertyRowMapper(StorageLocationDTO.class));
+
+        return locations.isEmpty() ? null : locations.get(0);
     }
 
     public ProductDTO getProductFromLocation(final String location, final Long documentId) {

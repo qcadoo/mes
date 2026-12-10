@@ -45,4 +45,6 @@ public final class LocationFieldsMFR {
 
 	public static final String TRANSFER_STORAGE_LOCATION = "transferStorageLocation";
 
+	public static final String INTERNAL_INBOUND_STORAGE_LOCATION = "internalInboundStorageLocation";
+
 }
