@@ -58,13 +58,6 @@ public class ClearBarCodesOnOrderChangeStateAspect extends AbstractStateListener
     }
 
     @RunInPhase(OrderStateChangePhase.LAST)
-    @RunForStateTransition(targetState = OrderStateStringValues.COMPLETED)
-    @Before(PHASE_EXECUTION_POINTCUT)
-    public void afterComplete(final StateChangeContext stateChangeContext, final int phase) {
-        clearAssociatedBarcodeOperationComponents(stateChangeContext);
-    }
-
-    @RunInPhase(OrderStateChangePhase.LAST)
     @RunForStateTransition(targetState = OrderStateStringValues.ABANDONED)
     @Before(PHASE_EXECUTION_POINTCUT)
     public void afterAbandoning(final StateChangeContext stateChangeContext, final int phase) {
