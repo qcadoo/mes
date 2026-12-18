@@ -316,6 +316,11 @@
                              plugin="materialFlowResources"/>
         </model:model-field>
 
+        <model:model-field plugin="materialFlow" model="location">
+            <model:belongsTo name="internalInboundStorageLocation" model="storageLocation"
+                             plugin="materialFlowResources"/>
+        </model:model-field>
+
         <model:model-field plugin="advancedGenealogy" model="batch">
             <model:hasMany name="resources" model="resource"
                            plugin="materialFlowResources" joinField="batch"/>

@@ -37,6 +37,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -53,6 +54,17 @@ import java.util.Iterator;
 @Controller
 @RequestMapping("/basic")
 public class ProductMultiUploadController {
+
+    private static final String L_ROLE_PRODUCTS = "ROLE_PRODUCTS";
+
+    @Autowired
+    private MultiUploadHelper multiUploadHelper;
+
+    // Invoked by Spring MVC before every handler method of this controller.
+    @ModelAttribute
+    public void checkAccess() {
+        multiUploadHelper.checkAccess(L_ROLE_PRODUCTS);
+    }
 
     private static final Logger logger = LoggerFactory.getLogger(ProductMultiUploadController.class);
 
@@ -115,9 +127,8 @@ public class ProductMultiUploadController {
                 response.sendRedirect("/error.html?code=404");
             }
 
-            response.setHeader("Content-disposition",
-                    "inline; filename=" + attachment.getStringField(ProductAttachmentFields.NAME));
-            response.setContentType(fileService.getContentType(attachment.getStringField(ProductAttachmentFields.ATTACHMENT)));
+            multiUploadHelper.setDownloadHeaders(response, attachment.getStringField(ProductAttachmentFields.NAME),
+                    fileService.getContentType(attachment.getStringField(ProductAttachmentFields.ATTACHMENT)));
 
             int bytes = IOUtils.copy(is, response.getOutputStream());
             response.setContentLength(bytes);

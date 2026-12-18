@@ -62,6 +62,24 @@
 							method="showStorageLocationsForLocationWithoutProducts"/>
 				</component>
 			</layoutElement>
+			<layoutElement column="1" row="4">
+				<component type="lookup" name="internalInboundStorageLocation" field="#{form}.internalInboundStorageLocation"
+						   reference="internalInboundStorageLocation" hasDescription="true">
+					<option type="labelWidth" value="50"/>
+					<option type="column" fields="location" name="location" link="true"
+							expression="#location['number']"/>
+
+					<option type="searchable" value="number,location"/>
+					<option type="orderable" value="number,location"/>
+
+					<option type="expression" value="#number"/>
+					<option type="fieldCode" value="number"/>
+
+					<criteriaModifier
+							class="com.qcadoo.mes.materialFlowResources.criteriaModifiers.StorageLocationCriteriaModifiers"
+							method="showStorageLocationsForLocationWithoutProducts"/>
+				</component>
+			</layoutElement>
 		</component>
 	</windowTab>
 </windowTabExtension>

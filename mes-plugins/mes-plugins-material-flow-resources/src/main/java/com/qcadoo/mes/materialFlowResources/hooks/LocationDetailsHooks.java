@@ -17,16 +17,21 @@ public class LocationDetailsHooks {
 
     public void onBeforeRender(final ViewDefinitionState view) {
         FormComponent form = (FormComponent) view.getComponentByReference(QcadooViewConstants.L_FORM);
-        LookupComponent transferStorageLocationLookup = (LookupComponent) view.getComponentByReference(LocationFieldsMFR.TRANSFER_STORAGE_LOCATION);
-
-        FilterValueHolder filter = transferStorageLocationLookup.getFilterValue();
-
         Entity location = form.getPersistedEntityWithIncludedFormValues();
+
+        setStorageLocationLookupFilter(view, LocationFieldsMFR.TRANSFER_STORAGE_LOCATION, location);
+        setStorageLocationLookupFilter(view, LocationFieldsMFR.INTERNAL_INBOUND_STORAGE_LOCATION, location);
+    }
+
+    private void setStorageLocationLookupFilter(final ViewDefinitionState view, final String reference, final Entity location) {
+        LookupComponent storageLocationLookup = (LookupComponent) view.getComponentByReference(reference);
+
+        FilterValueHolder filter = storageLocationLookup.getFilterValue();
 
         if (Objects.nonNull(location.getId())) {
             filter.put(StorageLocationFields.LOCATION, location.getId());
         }
 
-        transferStorageLocationLookup.setFilterValue(filter);
+        storageLocationLookup.setFilterValue(filter);
     }
 }

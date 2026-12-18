@@ -37,6 +37,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -52,6 +53,17 @@ import javax.servlet.http.HttpServletResponse;
 
 @Controller
 @RequestMapping("/cmmsMachineParts") public class MaintenanceEventMultiUploadController {
+
+    private static final String L_ROLE_EVENTS = "ROLE_EVENTS";
+
+    @Autowired
+    private MultiUploadHelper multiUploadHelper;
+
+    // Invoked by Spring MVC before every handler method of this controller.
+    @ModelAttribute
+    public void checkAccess() {
+        multiUploadHelper.checkAccess(L_ROLE_EVENTS);
+    }
 
     private static final Logger logger = LoggerFactory.getLogger(MaintenanceEventMultiUploadController.class);
 
@@ -111,9 +123,8 @@ import javax.servlet.http.HttpServletResponse;
                 response.sendRedirect("/error.html?code=404");
             }
 
-            response.setHeader("Content-disposition",
-                    "inline; filename=" + attachment.getStringField(TechnologyAttachmentFields.NAME));
-            response.setContentType(fileService.getContentType(attachment.getStringField(TechnologyAttachmentFields.ATTACHMENT)));
+            multiUploadHelper.setDownloadHeaders(response, attachment.getStringField(TechnologyAttachmentFields.NAME),
+                    fileService.getContentType(attachment.getStringField(TechnologyAttachmentFields.ATTACHMENT)));
 
             int bytes = IOUtils.copy(is, response.getOutputStream());
             response.setContentLength(bytes);

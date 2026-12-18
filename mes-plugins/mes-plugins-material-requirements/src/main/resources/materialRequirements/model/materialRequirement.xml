@@ -43,7 +43,7 @@
         <string name="fileName"/>
 
         <manyToMany name="orders" model="order" plugin="orders"
-                    joinField="materialRequirements"/>
+                    joinField="materialRequirements" copyable="true"/>
 
         <boolean name="showReplacements" default="false"/>
         <boolean name="includeWarehouse" default="false"/>

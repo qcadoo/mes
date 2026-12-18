@@ -9,9 +9,11 @@ import com.qcadoo.mes.materialFlowResources.DocumentPositionDTO;
 import com.qcadoo.mes.materialFlowResources.DocumentPositionService;
 import com.qcadoo.mes.materialFlowResources.ResourceDTO;
 import com.qcadoo.mes.materialFlowResources.StorageLocationDTO;
+import com.qcadoo.security.api.SecurityRolesService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.propertyeditors.CustomDateEditor;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
@@ -29,8 +31,22 @@ public class DocumentPositionsController {
 
     private static final String L_ATTRS_PREFIX = "attrs.";
 
+    private static final String L_ROLE_DOCUMENTS = "ROLE_DOCUMENTS_CORRECTIONS_MIN_STATES";
+
     @Autowired
     private DocumentPositionService documentPositionService;
+
+    @Autowired
+    private SecurityRolesService securityRolesService;
+
+    // Invoked by Spring MVC before every handler method of this controller, so each endpoint
+    // requires the same role as the documentDetails view that hosts the positions grid.
+    @ModelAttribute
+    public void checkAccess() {
+        if (!securityRolesService.canAccess(L_ROLE_DOCUMENTS)) {
+            throw new AccessDeniedException("Access denied");
+        }
+    }
 
     @ResponseBody
     @RequestMapping(method = RequestMethod.GET, produces = MediaType.APPLICATION_JSON_VALUE, value = "{id}")

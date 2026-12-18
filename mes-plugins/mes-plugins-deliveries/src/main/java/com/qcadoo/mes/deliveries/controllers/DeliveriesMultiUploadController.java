@@ -37,6 +37,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -53,6 +54,17 @@ import java.util.Iterator;
 @Controller
 @RequestMapping("/deliveries")
 public class DeliveriesMultiUploadController {
+
+    private static final String L_ROLE_DELIVERIES = "ROLE_DELIVERIES";
+
+    @Autowired
+    private MultiUploadHelper multiUploadHelper;
+
+    // Invoked by Spring MVC before every handler method of this controller.
+    @ModelAttribute
+    public void checkAccess() {
+        multiUploadHelper.checkAccess(L_ROLE_DELIVERIES);
+    }
 
     private static final Logger logger = LoggerFactory.getLogger(DeliveriesMultiUploadController.class);
 
@@ -112,9 +124,7 @@ public class DeliveriesMultiUploadController {
                 response.sendRedirect("/error.html?code=404");
             }
 
-            response.setHeader("Content-disposition",
-                    "inline; filename=" + attachment.getStringField(DeliveryAttachmentFields.NAME));
-            response.setContentType(
+            multiUploadHelper.setDownloadHeaders(response, attachment.getStringField(DeliveryAttachmentFields.NAME),
                     fileService.getContentType(attachment.getStringField(DeliveryAttachmentFields.ATTACHMENT)));
 
             int bytes = IOUtils.copy(is, response.getOutputStream());

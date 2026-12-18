@@ -8,8 +8,6 @@ import org.aspectj.lang.annotation.Before;
 import org.aspectj.lang.annotation.Pointcut;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Configurable;
-import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 import com.qcadoo.mes.orders.constants.OrdersConstants;
 import com.qcadoo.mes.orders.states.aop.OrderStateChangeAspect;
@@ -27,10 +25,7 @@ import java.util.List;
 @Aspect
 @Configurable
 @RunIfEnabled(OrdersConstants.PLUGIN_IDENTIFIER)
-public class ClearBarCodesOnOrderChangeStateAspect extends AbstractStateListenerAspect {
-
-    @Autowired
-    private NamedParameterJdbcTemplate jdbcTemplate;
+public class CreateBarCodesOnOrderChangeStateAspect extends AbstractStateListenerAspect {
 
     @Autowired
     private BarcodeOperationComponentService barcodeOperationComponentService;
@@ -54,28 +49,6 @@ public class ClearBarCodesOnOrderChangeStateAspect extends AbstractStateListener
             for (Entity toc : tocs) {
                 barcodeOperationComponentService.createBarcodeOperationComponent(order, toc);
             }
-        }
-    }
-
-    @RunInPhase(OrderStateChangePhase.LAST)
-    @RunForStateTransition(targetState = OrderStateStringValues.COMPLETED)
-    @Before(PHASE_EXECUTION_POINTCUT)
-    public void afterComplete(final StateChangeContext stateChangeContext, final int phase) {
-        clearAssociatedBarcodeOperationComponents(stateChangeContext);
-    }
-
-    @RunInPhase(OrderStateChangePhase.LAST)
-    @RunForStateTransition(targetState = OrderStateStringValues.ABANDONED)
-    @Before(PHASE_EXECUTION_POINTCUT)
-    public void afterAbandoning(final StateChangeContext stateChangeContext, final int phase) {
-        clearAssociatedBarcodeOperationComponents(stateChangeContext);
-    }
-
-    private void clearAssociatedBarcodeOperationComponents(final StateChangeContext stateChangeContext) {
-        final Entity order = stateChangeContext.getOwner();
-        if (order != null && order.getId() != null) {
-            String query = "DELETE FROM technologies_barcodeoperationcomponent WHERE order_id = :id";
-            jdbcTemplate.update(query, new MapSqlParameterSource("id", order.getId()));
         }
     }
 

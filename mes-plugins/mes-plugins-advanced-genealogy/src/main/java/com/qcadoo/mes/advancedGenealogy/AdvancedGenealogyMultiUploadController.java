@@ -44,6 +44,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -54,6 +55,17 @@ import org.springframework.web.multipart.MultipartHttpServletRequest;
 @Controller
 @RequestMapping("/advancedGenealogy")
 public class AdvancedGenealogyMultiUploadController {
+
+    private static final String L_ROLE_BATCHES = "ROLE_BATCHES";
+
+    @Autowired
+    private MultiUploadHelper multiUploadHelper;
+
+    // Invoked by Spring MVC before every handler method of this controller.
+    @ModelAttribute
+    public void checkAccess() {
+        multiUploadHelper.checkAccess(L_ROLE_BATCHES);
+    }
 
     private static final Logger logger = LoggerFactory.getLogger(AdvancedGenealogyMultiUploadController.class);
 
@@ -118,9 +130,8 @@ public class AdvancedGenealogyMultiUploadController {
                 response.sendRedirect("/error.html?code=404");
             }
 
-            response.setHeader("Content-disposition",
-                    "inline; filename=" + attachment.getStringField(BatchAttachmentFields.NAME));
-            response.setContentType(fileService.getContentType(attachment.getStringField(BatchAttachmentFields.ATTACHMENT)));
+            multiUploadHelper.setDownloadHeaders(response, attachment.getStringField(BatchAttachmentFields.NAME),
+                    fileService.getContentType(attachment.getStringField(BatchAttachmentFields.ATTACHMENT)));
 
             int bytes = IOUtils.copy(is, response.getOutputStream());
             response.setContentLength(bytes);
