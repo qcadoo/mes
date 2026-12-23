@@ -28,6 +28,8 @@ import com.qcadoo.mes.basic.ParameterService;
 import com.qcadoo.mes.masterOrders.MasterOrderDocumentService;
 import com.qcadoo.mes.masterOrders.OrdersFromMOProductsGenerationService;
 import com.qcadoo.mes.masterOrders.constants.*;
+import com.qcadoo.mes.materialFlowResources.constants.DocumentFields;
+import com.qcadoo.mes.materialFlowResources.constants.DocumentType;
 import com.qcadoo.model.api.DataDefinition;
 import com.qcadoo.model.api.DataDefinitionService;
 import com.qcadoo.model.api.Entity;
@@ -286,6 +288,7 @@ public class MasterOrderDetailsListeners {
 
         Map<String, String> filters = Maps.newHashMap();
         filters.put("masterOrderNumber", applyInOperator(masterOrder.getStringField(MasterOrderFields.NUMBER)));
+        filters.put(DocumentFields.TYPE, DocumentType.RELEASE.getStringValue());
 
         Map<String, Object> gridOptions = Maps.newHashMap();
         gridOptions.put(L_FILTERS, filters);
