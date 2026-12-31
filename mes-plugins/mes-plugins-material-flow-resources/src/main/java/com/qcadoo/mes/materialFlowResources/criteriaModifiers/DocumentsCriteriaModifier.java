@@ -71,6 +71,17 @@ public class DocumentsCriteriaModifier {
                         SearchRestrictions.eq(DocumentFields.WMS, true))));
     }
 
+    public void hideArchivedDraftDocumentsWithOrder(final SearchCriteriaBuilder scb, final FilterValueHolder filterValue) {
+        restrictToUserLocations(scb);
+
+        if (!filterValue.has(L_ORDER_NUMBER)) {
+            return;
+        }
+
+        scb.add(SearchRestrictions.not(SearchRestrictions.and(SearchRestrictions.isNotNull(L_ORDER_NUMBER),
+                SearchRestrictions.eq(DocumentFields.STATE, DocumentState.DRAFT.getStringValue()))));
+    }
+
     private void restrictToUserLocations(SearchCriteriaBuilder scb) {
         Long currentUserId = securityService.getCurrentUserId();
         if (Objects.nonNull(currentUserId)) {

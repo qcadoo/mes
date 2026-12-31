@@ -29,6 +29,7 @@ import java.util.stream.Collectors;
 
 import com.qcadoo.mes.materialFlowResources.constants.DocumentFields;
 import com.qcadoo.mes.materialFlowResources.constants.DocumentState;
+import com.qcadoo.mes.materialFlowResources.constants.DocumentType;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -51,6 +52,7 @@ public class DocumentPositionsCriteriaModifier {
     public static final String LOCATION_TO_ID = "locationTo_id";
     public static final String L_ORDER_ID = "orderId";
     public static final String L_STATE = "state";
+    private static final String L_DOCUMENT_TYPE = "documentType";
 
     @Autowired
     private SecurityService securityService;
@@ -60,9 +62,22 @@ public class DocumentPositionsCriteriaModifier {
 
     public void restrictToUserLocations(final SearchCriteriaBuilder scb, final FilterValueHolder filterValue) {
 
+        scb.add(SearchRestrictions.or(SearchRestrictions.isNull(L_ORDER_ID),
+                SearchRestrictions.ne(L_STATE, DocumentState.DRAFT.getStringValue()),
+                SearchRestrictions.and(SearchRestrictions.eq(L_DOCUMENT_TYPE, DocumentType.INTERNAL_INBOUND.getStringValue()),
+                        SearchRestrictions.eq(DocumentFields.WMS, true))));
+
+        addUserLocationsRestriction(scb);
+    }
+
+    public void restrictArchivedToUserLocations(final SearchCriteriaBuilder scb, final FilterValueHolder filterValue) {
         scb.add(SearchRestrictions.not(SearchRestrictions.and(SearchRestrictions.isNotNull(L_ORDER_ID),
                 SearchRestrictions.eq(L_STATE, DocumentState.DRAFT.getStringValue()))));
 
+        addUserLocationsRestriction(scb);
+    }
+
+    private void addUserLocationsRestriction(final SearchCriteriaBuilder scb) {
         Long currentUserId = securityService.getCurrentUserId();
         if (Objects.nonNull(currentUserId)) {
             EntityList userLocations = userDataDefinition().get(currentUserId).getHasManyField(UserFieldsMF.USER_LOCATIONS);
